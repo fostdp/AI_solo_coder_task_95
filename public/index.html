@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>试卷错题收集</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="header">
+      <h1>📝 错题本</h1>
+      <div class="header-actions">
+        <button id="btn-stats" class="btn-icon">📊</button>
+        <button id="btn-review" class="btn-icon">🎯</button>
+        <button id="btn-subjects" class="btn-icon">📚</button>
+        <button id="btn-add" class="btn-icon">+</button>
+      </div>
+    </header>
+
+    <div class="search-bar">
+      <div class="search-input-wrapper">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="搜索题目、答案或错误原因...">
+        <button id="btn-clear-search" class="btn-clear" style="display: none;">✕</button>
+      </div>
+      <div class="filter-row">
+        <select id="subject-filter">
+          <option value="">全部科目</option>
+        </select>
+        <select id="mastered-filter">
+          <option value="">全部状态</option>
+          <option value="false">未掌握</option>
+          <option value="true">已掌握</option>
+        </select>
+        <button id="btn-export" class="btn-export">📄 导出</button>
+      </div>
+    </div>
+
+    <div id="error-list" class="error-list">
+    </div>
+
+    <div id="empty-state" class="empty-state">
+      <div class="empty-icon">📚</div>
+      <p>还没有错题</p>
+      <p class="empty-hint">点击右上角 + 开始添加错题</p>
+    </div>
+
+    <div id="load-more" class="load-more" style="display: none;">
+      <button id="btn-load-more">加载更多</button>
+    </div>
+
+    <div id="modal-subjects" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>科目管理</h2>
+          <button class="btn-close" data-modal="modal-subjects">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="add-subject-form">
+            <input type="text" id="new-subject-name" placeholder="输入新科目名称">
+            <button id="btn-add-subject" class="btn-primary">添加</button>
+          </div>
+          <div id="subject-list" class="subject-list">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-error" class="modal">
+      <div class="modal-content modal-large">
+        <div class="modal-header">
+          <h2 id="error-modal-title">添加错题</h2>
+          <button class="btn-close" data-modal="modal-error">&times;</button>
+        </div>
+        <div class="modal-body">
+          <form id="error-form">
+            <input type="hidden" id="error-id">
+            
+            <div class="form-group">
+              <label>选择科目 <span class="required">*</span></label>
+              <select id="error-subject" required>
+                <option value="">请选择科目</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>题目内容</label>
+              <textarea id="error-question" rows="3" placeholder="可以手打题目，也可以拍照上传"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label>上传图片</label>
+              <div class="image-upload">
+                <input type="file" id="error-image" accept="image/*" capture="environment">
+                <div class="upload-preview" id="upload-preview">
+                  <div class="upload-placeholder">
+                    <span class="upload-icon">📷</span>
+                    <span>点击拍照或选择图片</span>
+                  </div>
+                </div>
+                <div id="existing-image" style="display: none;">
+                  <img id="current-image" src="" alt="题目图片">
+                  <div class="image-actions">
+                    <label class="btn-change-image">
+                      <span>更换图片</span>
+                      <input type="file" id="change-image" accept="image/*" capture="environment" style="display: none;">
+                    </label>
+                    <label class="btn-remove-image">
+                      <input type="checkbox" id="remove-image" style="display: none;">
+                      <span>删除图片</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>正确答案</label>
+              <textarea id="error-correct-answer" rows="2" placeholder="记录正确答案，方便复习"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label>错误原因</label>
+              <textarea id="error-wrong-reason" rows="2" placeholder="为什么错了？是概念不清还是粗心大意？"></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn-cancel" data-modal="modal-error">取消</button>
+              <button type="submit" class="btn-primary">保存</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-detail" class="modal">
+      <div class="modal-content modal-large">
+        <div class="modal-header">
+          <h2>错题详情</h2>
+          <button class="btn-close" data-modal="modal-detail">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div id="detail-content">
+          </div>
+          <div class="detail-actions">
+            <button id="btn-reset-review" class="btn-secondary">🔄 重置复习</button>
+            <button id="btn-edit" class="btn-secondary">✏️ 编辑</button>
+            <button id="btn-delete" class="btn-danger">🗑️ 删除</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-review" class="modal modal-fullscreen">
+      <div class="modal-content modal-fullscreen-content">
+        <div class="review-header">
+          <button class="btn-close" data-modal="modal-review">&times;</button>
+          <div class="review-progress">
+            <span id="review-current">1</span> / <span id="review-total">0</span>
+          </div>
+          <div class="review-select-subject">
+            <select id="review-subject-select">
+              <option value="">全部科目</option>
+            </select>
+          </div>
+        </div>
+        
+        <div id="review-content" class="review-content">
+          <div class="review-empty">
+            <div class="empty-icon">🎉</div>
+            <p>太棒了！所有错题都已掌握</p>
+          </div>
+        </div>
+        
+        <div class="review-footer">
+          <div class="review-question" id="review-question-area">
+            <div class="review-question-header">
+              <span id="review-subject-name" class="review-subject-tag">数学</span>
+              <span id="review-progress-text" class="review-progress-text">第 1 题</span>
+            </div>
+            <div id="review-question-content" class="review-question-content">
+            </div>
+            <button id="btn-show-answer" class="btn-show-answer">显示答案</button>
+          </div>
+          
+          <div id="review-answer-area" class="review-answer" style="display: none;">
+            <div class="review-answer-header">
+              <span class="answer-label">正确答案</span>
+            </div>
+            <div id="review-answer-content" class="review-answer-content">
+            </div>
+            <div class="review-buttons">
+              <button id="btn-wrong" class="btn-review btn-review-wrong">
+                <span class="btn-review-icon">❌</span>
+                <span>答错了</span>
+              </button>
+              <button id="btn-correct" class="btn-review btn-review-correct">
+                <span class="btn-review-icon">✅</span>
+                <span>答对了</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-stats" class="modal modal-fullscreen">
+      <div class="modal-content modal-fullscreen-content">
+        <div class="stats-header">
+          <button class="btn-close" data-modal="modal-stats">&times;</button>
+          <h2>📊 学习统计</h2>
+        </div>
+        
+        <div class="stats-content">
+          <div class="stats-summary">
+            <div class="stat-card">
+              <div class="stat-value" id="stat-total">0</div>
+              <div class="stat-label">总错题</div>
+            </div>
+            <div class="stat-card stat-mastered">
+              <div class="stat-value" id="stat-mastered">0</div>
+              <div class="stat-label">已掌握</div>
+            </div>
+            <div class="stat-card stat-unmastered">
+              <div class="stat-value" id="stat-unmastered">0</div>
+              <div class="stat-label">未掌握</div>
+            </div>
+          </div>
+          
+          <div class="stats-progress">
+            <div class="progress-header">
+              <span>掌握进度</span>
+              <span id="stat-mastery-rate">0%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          
+          <div class="stats-accuracy">
+            <div class="accuracy-header">
+              <span>复习正确率</span>
+              <span id="stat-accuracy">0%</span>
+            </div>
+            <div class="accuracy-stats">
+              <span>总复习: <strong id="stat-total-reviews">0</strong> 次</span>
+              <span>正确: <strong id="stat-correct-reviews">0</strong> 次</span>
+            </div>
+          </div>
+          
+          <div class="stats-subjects">
+            <div class="section-title">各科目统计</div>
+            <div id="stats-subject-list" class="subject-stats-list">
+            </div>
+          </div>
+          
+          <div class="stats-history">
+            <div class="section-title">近7天复习趋势</div>
+            <div id="stats-history-chart" class="history-chart">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-export" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>📄 导出PDF</h2>
+          <button class="btn-close" data-modal="modal-export">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>选择科目</label>
+            <select id="export-subject">
+              <option value="">全部科目</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>掌握状态</label>
+            <select id="export-mastered">
+              <option value="">全部状态</option>
+              <option value="false">未掌握</option>
+              <option value="true">已掌握</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-cancel" data-modal="modal-export">取消</button>
+            <button id="btn-do-export" class="btn-primary">生成PDF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
